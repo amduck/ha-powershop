@@ -2,7 +2,7 @@
 
 A Home Assistant integration that scrapes electricity usage data from [Powershop Australia](https://secure.powershop.com.au) and displays it as an interactive Lovelace dashboard card.
 
-![screenshot placeholder](docs/screenshot.png)
+<img width="421" height="444" alt="image" src="https://github.com/user-attachments/assets/d99520a7-e1d6-4cc4-87fe-cc1d782f1886" />
 
 ## Features
 
