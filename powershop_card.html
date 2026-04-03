@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: transparent;
+    font-family: var(--primary-font-family, 'Roboto', sans-serif);
+    color: #e1e1e1;
+  }
+
+  .ps {
+    padding: 12px 14px 14px;
+    background: transparent;
+    user-select: none;
+  }
+
+  /* ── Header ── */
+  .ps-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .ps-title {
+    font-size: 0.9rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #e1e1e1;
+  }
+  .ps-title svg { width: 18px; height: 18px; fill: #f59e0b; flex-shrink: 0; }
+  .ps-updated { font-size: 0.65rem; color: #888; }
+
+  /* ── Summary strip ── */
+  .ps-summary {
+    display: flex;
+    gap: 0;
+    margin-bottom: 12px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .ps-summary-item {
+    flex: 1;
+    padding: 8px 10px;
+    border-right: 1px solid rgba(255,255,255,0.08);
+  }
+  .ps-summary-item:last-child { border-right: none; }
+  .ps-summary-label {
+    font-size: 0.6rem;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 2px;
+  }
+  .ps-summary-value {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #e1e1e1;
+    line-height: 1;
+  }
+  .ps-summary-value span { font-size: 0.65rem; font-weight: 400; color: #888; margin-left: 2px; }
+
+  /* ── Weekly bar chart ── */
+  .ps-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 5px;
+    height: 110px;
+    margin-bottom: 6px;
+  }
+  .ps-bar-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    cursor: pointer;
+    gap: 3px;
+  }
+  .ps-bar-wrap:hover .ps-bar { filter: brightness(1.25); }
+  .ps-bar-val {
+    font-size: 0.58rem;
+    color: #888;
+    height: 13px;
+    line-height: 13px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .ps-bar-container {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+  }
+  .ps-bar {
+    width: 100%;
+    border-radius: 3px 3px 0 0;
+    background: #3b82f6;
+    min-height: 3px;
+    transition: height 0.35s ease, background 0.2s;
+  }
+  .ps-bar.selected { background: #f59e0b; }
+  .ps-bar.yesterday { background: #60a5fa; }
+  .ps-bar-label {
+    font-size: 0.6rem;
+    color: #888;
+    text-align: center;
+    white-space: nowrap;
+    height: 13px;
+    line-height: 13px;
+  }
+  .ps-bar-label.selected { color: #f59e0b; font-weight: 600; }
+
+  /* ── Detail panel ── */
+  .ps-detail {
+    background: rgba(255,255,255,0.06);
+    border-radius: 8px;
+    padding: 10px 12px 12px;
+    display: none;
+    margin-top: 4px;
+  }
+  .ps-detail.visible { display: block; }
+
+  .ps-detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .ps-detail-title {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #f59e0b;
+  }
+  .ps-detail-total {
+    font-size: 0.68rem;
+    color: #aaa;
+  }
+  .ps-detail-close {
+    font-size: 0.7rem;
+    color: #888;
+    cursor: pointer;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid #444;
+    flex-shrink: 0;
+  }
+  .ps-detail-close:hover { background: #333; color: #ccc; }
+
+  /* Interval bar chart */
+  .ps-intervals {
+    display: flex;
+    align-items: flex-end;
+    gap: 1px;
+    height: 70px;
+    margin-bottom: 4px;
+    position: relative;
+  }
+  .ps-int-bar {
+    flex: 1;
+    background: #f59e0b;
+    border-radius: 1px 1px 0 0;
+    min-height: 2px;
+    position: relative;
+    cursor: default;
+    transition: filter 0.1s;
+  }
+  .ps-int-bar:hover { filter: brightness(1.3); }
+
+  /* Tooltip */
+  .ps-tooltip {
+    position: fixed;
+    background: rgba(0,0,0,0.88);
+    color: #fff;
+    font-size: 0.65rem;
+    padding: 4px 8px;
+    border-radius: 4px;
+    pointer-events: none;
+    display: none;
+    z-index: 9999;
+    white-space: nowrap;
+    transform: translate(-50%, -110%);
+  }
+
+  .ps-int-axis {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.58rem;
+    color: #666;
+    padding: 0 1px;
+  }
+
+  /* Peak/off-peak legend */
+  .ps-legend {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+    font-size: 0.62rem;
+    color: #888;
+  }
+  .ps-legend-item { display: flex; align-items: center; gap: 4px; }
+  .ps-legend-dot {
+    width: 8px; height: 8px; border-radius: 2px;
+    background: #f59e0b;
+    flex-shrink: 0;
+  }
+
+  /* No-data / loading */
+  .ps-nodata, .ps-loading {
+    text-align: center;
+    color: #888;
+    font-size: 0.8rem;
+    padding: 24px 0;
+  }
+  .ps-loading { animation: pulse 1.4s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+</style>
+</head>
+<body>
+<div id="ps-tooltip" class="ps-tooltip"></div>
+<div class="ps" id="ps-root">
+  <div class="ps-loading">Loading electricity data…</div>
+</div>
+
+<script>
+(function() {
+  const root    = document.getElementById('ps-root');
+  const tooltip = document.getElementById('ps-tooltip');
+
+  const WEEKLY_URL = '/local/powershop_weekly.json';
+  const DAILY_URL  = '/local/powershop_daily.json';
+
+  let weeklyData   = null;
+  let selectedDate = null;  // ISO date string of selected day, or null
+
+  // ── Tooltip ──────────────────────────────────────────────────────────────
+  function showTooltip(e, text) {
+    tooltip.textContent = text;
+    tooltip.style.display = 'block';
+    moveTooltip(e);
+  }
+  function moveTooltip(e) {
+    tooltip.style.left = e.clientX + 'px';
+    tooltip.style.top  = e.clientY + 'px';
+  }
+  function hideTooltip() {
+    tooltip.style.display = 'none';
+  }
+
+  // ── Load data ─────────────────────────────────────────────────────────────
+  async function loadData() {
+    try {
+      const resp = await fetch(WEEKLY_URL + '?t=' + Date.now());
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      weeklyData = await resp.json();
+      // Default to yesterday on first load
+      if (selectedDate === null) {
+        const yest = (weeklyData.days || []).find(d => d.is_yesterday);
+        if (yest) selectedDate = yest.date;
+      }
+      render();
+    } catch(e) {
+      root.innerHTML = `
+        <div class="ps-nodata">
+          ⚡ Powershop data unavailable<br>
+          <small style="font-size:0.65rem">${e.message}</small>
+        </div>`;
+    }
+  }
+
+  // ── Format helpers ────────────────────────────────────────────────────────
+  function fmt12h(time24) {
+    if (!time24) return '';
+    const [h, m] = time24.split(':').map(Number);
+    const period = h < 12 ? 'am' : 'pm';
+    const h12    = h === 0 ? 12 : h > 12 ? h - 12 : h;
+    return m === 0 ? `${h12}${period}` : `${h12}:${String(m).padStart(2,'0')}${period}`;
+  }
+
+  // ── Main render ───────────────────────────────────────────────────────────
+  function render() {
+    const days = weeklyData.days || [];
+    const updated = weeklyData.last_updated
+      ? new Date(weeklyData.last_updated).toLocaleTimeString('en-AU', {hour:'2-digit', minute:'2-digit'})
+      : '—';
+
+    const maxKwh = Math.max(...days.map(d => d.kwh), 0.1);
+    const avgKwh = days.length ? days.reduce((s,d) => s + d.kwh, 0) / days.length : 0;
+    const totalKwh = days.reduce((s,d) => s + d.kwh, 0);
+    const yest = days.find(d => d.is_yesterday);
+
+    // Header
+    let html = `
+      <div class="ps-header">
+        <div class="ps-title">
+          <svg viewBox="0 0 24 24"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>
+          Electricity Usage
+        </div>
+        <div class="ps-updated">Updated ${updated}</div>
+      </div>`;
+
+    // Summary strip
+    html += `
+      <div class="ps-summary">
+        <div class="ps-summary-item">
+          <div class="ps-summary-label">Yesterday</div>
+          <div class="ps-summary-value">${yest ? yest.kwh.toFixed(1) : '—'}<span>kWh</span></div>
+        </div>
+        <div class="ps-summary-item">
+          <div class="ps-summary-label">7-day avg</div>
+          <div class="ps-summary-value">${avgKwh.toFixed(1)}<span>kWh</span></div>
+        </div>
+        <div class="ps-summary-item">
+          <div class="ps-summary-label">7-day total</div>
+          <div class="ps-summary-value">${totalKwh.toFixed(1)}<span>kWh</span></div>
+        </div>
+      </div>`;
+
+    // Weekly bar chart
+    html += `<div class="ps-chart">`;
+    days.forEach(day => {
+      const pct        = maxKwh > 0 ? (day.kwh / maxKwh) * 100 : 0;
+      const isSelected = selectedDate === day.date;
+      const barClass   = 'ps-bar' + (isSelected ? ' selected' : day.is_yesterday ? ' yesterday' : '');
+      const lblClass   = 'ps-bar-label' + (isSelected ? ' selected' : '');
+
+      html += `
+        <div class="ps-bar-wrap" onclick="psSelectDay('${day.date}')">
+          <div class="ps-bar-val">${day.kwh > 0 ? day.kwh.toFixed(1) : '—'}</div>
+          <div class="ps-bar-container">
+            <div class="${barClass}" style="height:${pct}%"></div>
+          </div>
+          <div class="${lblClass}">${day.day_label.split(' ').slice(0,2).join(' ')}</div>
+        </div>`;
+    });
+    html += `</div>`;
+
+    // Detail panel — shown when a day is selected
+    const selDay = selectedDate ? days.find(d => d.date === selectedDate) : null;
+    html += `<div class="ps-detail${selDay ? ' visible' : ''}" id="ps-detail">`;
+
+    if (selDay) {
+      const intervals = selDay.intervals || [];
+      const maxInt    = Math.max(...intervals.map(i => i.kwh), 0.001);
+
+      html += `
+        <div class="ps-detail-header">
+          <div>
+            <div class="ps-detail-title">⚡ ${selDay.day_label}</div>
+            <div class="ps-detail-total">${selDay.kwh.toFixed(2)} kWh total · ${intervals.length} readings</div>
+          </div>
+          <div class="ps-detail-close" onclick="psCloseDetail()">✕ close</div>
+        </div>`;
+
+      if (intervals.length > 0) {
+        html += `<div class="ps-intervals" id="ps-intervals">`;
+        intervals.forEach((iv, idx) => {
+          const h    = maxInt > 0 ? (iv.kwh / maxInt) * 100 : 0;
+          const time = fmt12h(iv.time);
+          html += `<div class="ps-int-bar" style="height:${Math.max(h,2)}%"
+                        data-idx="${idx}"
+                        data-tip="${time}: ${iv.kwh.toFixed(3)} kWh"></div>`;
+        });
+        html += `</div>`;
+
+        // Time axis — show 5 evenly-spaced labels
+        const axisLabels = [];
+        const step = Math.floor(intervals.length / 4);
+        for (let i = 0; i < 5; i++) {
+          const idx = Math.min(i * step, intervals.length - 1);
+          axisLabels.push(fmt12h(intervals[idx].time) || '');
+        }
+        html += `<div class="ps-int-axis">
+          ${axisLabels.map(l => `<span>${l}</span>`).join('')}
+        </div>`;
+
+        // Find peak interval
+        const peak = intervals.reduce((a, b) => b.kwh > a.kwh ? b : a, intervals[0]);
+        html += `<div class="ps-legend">
+          <div class="ps-legend-item">
+            <div class="ps-legend-dot"></div>
+            Peak: ${fmt12h(peak.time)} (${peak.kwh.toFixed(3)} kWh)
+          </div>
+        </div>`;
+      } else {
+        html += `<div style="font-size:0.75rem;color:#888;padding:8px 0;">
+          No interval data available for this day.
+        </div>`;
+      }
+    }
+
+    html += `</div>`; // end ps-detail
+    root.innerHTML = html;
+
+    // Attach tooltip listeners to interval bars
+    if (selDay && (selDay.intervals || []).length > 0) {
+      const bars = document.querySelectorAll('.ps-int-bar');
+      bars.forEach(bar => {
+        bar.addEventListener('mouseenter', e => showTooltip(e, bar.dataset.tip));
+        bar.addEventListener('mousemove',  e => moveTooltip(e));
+        bar.addEventListener('mouseleave', hideTooltip);
+      });
+    }
+  }
+
+  // ── Day selection ─────────────────────────────────────────────────────────
+  window.psSelectDay = function(dateStr) {
+    selectedDate = (selectedDate === dateStr) ? null : dateStr;
+    render();
+    // Scroll detail into view on mobile
+    if (selectedDate) {
+      setTimeout(() => {
+        const detail = document.getElementById('ps-detail');
+        if (detail) detail.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+      }, 50);
+    }
+  };
+
+  window.psCloseDetail = function() {
+    selectedDate = null;
+    render();
+  };
+
+  // ── Boot ──────────────────────────────────────────────────────────────────
+  loadData();
+  setInterval(loadData, 10 * 60 * 1000);
+})();
+</script>
+</body>
+</html>

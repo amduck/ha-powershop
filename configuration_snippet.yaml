@@ -1,0 +1,29 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# POWERSHOP INTEGRATION — Home Assistant configuration snippets
+#
+# Add these to your configuration.yaml (or include via packages/powershop.yaml)
+# ─────────────────────────────────────────────────────────────────────────────
+
+# 1. Shell command to run the scraper
+shell_command:
+  powershop_scrape: "python3 /config/powershop_scraper.py >> /config/logs/powershop.log 2>&1"
+
+# 2. Template sensors exposing key values to HA (optional but useful)
+template:
+  - sensor:
+      - name: "Powershop Yesterday kWh"
+        unique_id: powershop_yesterday_kwh
+        unit_of_measurement: "kWh"
+        device_class: energy
+        state_class: total
+        icon: mdi:lightning-bolt
+        state: >
+          {% set path = '/local/powershop_daily.json' %}
+          {{ state_attr('sensor.powershop_yesterday_kwh', 'total_kwh') | default(0) }}
+        # Note: The actual value is read by the Lovelace card directly from the JSON file.
+        # This sensor is a lightweight indicator for automations/history.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 3. Automation — run scraper every 6 hours
+# Add this to your automations.yaml, or paste into the UI automation editor
+# ─────────────────────────────────────────────────────────────────────────────

@@ -1,0 +1,43 @@
+alias: "Powershop - Scrape Usage Data"
+description: "Runs the Powershop scraper every 6 hours. Notifies if token expires."
+triggers:
+  - trigger: time_pattern
+    hours: "0"
+    minutes: "15"
+  - trigger: time_pattern
+    hours: "6"
+    minutes: "15"
+  - trigger: time_pattern
+    hours: "12"
+    minutes: "15"
+  - trigger: time_pattern
+    hours: "18"
+    minutes: "15"
+  - trigger: homeassistant
+    event: start
+conditions: []
+actions:
+  - action: shell_command.powershop_scrape
+    response_variable: scrape_result
+  - if:
+      - condition: template
+        value_template: "{{ scrape_result.returncode != 0 }}"
+    then:
+      - action: persistent_notification.create
+        data:
+          title: "⚡ Powershop Token Expired"
+          message: >
+            The Powershop scraper failed at {{ now().strftime('%d %b %Y %H:%M') }}.
+            Your remember_user_token cookie has likely expired.
+
+            To fix:
+            1. Open https://secure.powershop.com.au in your browser
+            2. Log in with "Remember me" ticked
+            3. Open DevTools → Application → Cookies → secure.powershop.com.au
+            4. Copy the value of remember_user_token
+            5. Go to Settings → Helpers → Powershop Token
+            6. Paste the new value and save
+
+            The scraper will work again immediately on the next run.
+          notification_id: powershop_token_expired
+mode: single

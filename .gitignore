@@ -1,0 +1,14 @@
+# Ignore generated data files — these contain your usage data
+powershop_weekly.json
+powershop_daily.json
+powershop_token.txt
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env
+
+# OS
+.DS_Store
+Thumbs.db
